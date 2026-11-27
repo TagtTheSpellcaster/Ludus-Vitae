@@ -6,7 +6,6 @@
 ![Topology](https://img.shields.io/badge/topology-Toroidal%202D%20%2F%203D-5c4928?style=flat-square&labelColor=171511)
 ![HTML5](https://img.shields.io/badge/HTML5-Canvas-c8a265?style=flat-square&labelColor=171511)
 ![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla%20ES6%2B-b08742?style=flat-square&labelColor=171511)
-![Dependencies](https://img.shields.io/badge/dependencies-Zero%20Build-6e614d?style=flat-square&labelColor=171511)
 
 **LUDUS VITAE** è un simulatore interattivo del **Gioco della Vita di John Horton Conway (B3/S23)** ambientato su una superficie a **topologia toroidale**, con doppia modalità di rappresentazione (**Toro 2D** planare e **Toro 3D** prospettico ruotabile) e un'interfaccia ispirata alle macchine meccaniche di calcolo in carbone, bronzo e ottone.
 
