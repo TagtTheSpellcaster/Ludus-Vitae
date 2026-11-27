@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LUDUS VITAE v1.3.5 — Automaton Cellulare Toroidale</title>
+  <style>
+    /* Tipografia locale con fallback stilistici e metriche calibrate */
+    @font-face {
+      font-family: 'Cinzel';
+      src: local('Cinzel'), local('Cinzel-Regular'), local('Trajan Pro'), local('Palatino Linotype'), local('Book Antiqua'), local('Georgia');
+      font-weight: 500 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: local('Inter'), local('Inter-Regular'), local('Segoe UI'), local('Roboto'), local('Helvetica Neue');
+      font-weight: 400 600;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      src: local('JetBrains Mono'), local('Fira Code'), local('Cascadia Code'), local('Consolas'), local('Monaco');
+      font-weight: 400 700;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-carbon: #0f0e0c;
+      --bg-panel: #171511;
+      --bg-panel-deep: #11100d;
+      --border-bronze: #5c4928;
+      --border-brass: #8a6d3b;
+      --amber-bright: #e8b85c;
+      --amber-mid: #d4a346;
+      --text-main: #ded6c6;
+      --text-muted: #998c75;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-carbon);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(138, 109, 59, 0.11) 0%, transparent 60%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 1px, transparent 1px, transparent 4px);
+      min-height: 100vh;
+      margin: 0;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    ul { margin: 0; padding-left: 1.25rem; }
+    button, select, input { font: inherit; color: inherit; }
+
+    /* Classi di layout e utilità integrate (Zero dipendenze CDN) */
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .inline-block { display: inline-block; }
+    .grid { display: grid; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-baseline { align-items: baseline; }
+    .justify-between { justify-content: space-between; }
+    .self-start { align-self: flex-start; }
+    .shrink-0 { flex-shrink: 0; }
+    .min-w-0 { min-width: 0; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .top-2\.5 { top: 0.625rem; }
+    .right-2\.5 { right: 0.625rem; }
+    .z-10 { z-index: 10; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .select-none { user-select: none; }
+    .cursor-pointer { cursor: pointer; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-full { border-radius: 9999px; }
+    .border { border-width: 1px; border-style: solid; }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+    .border-l { border-left-width: 1px; border-left-style: solid; }
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.6), 0 4px 6px -4px rgba(0,0,0,0.6); }
+
+    .max-w-\[1440px\] { max-width: 1440px; }
+    .max-w-\[130px\] { max-width: 130px; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .w-full { width: 100%; }
+    .w-2\.5 { width: 0.625rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .w-14 { width: 3.5rem; }
+    .w-24 { width: 6rem; }
+    .w-\[116px\] { width: 116px; }
+    .max-h-\[370px\] { max-height: 370px; }
+
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pr-1 { padding-right: 0.25rem; }
+    .pb-1 { padding-bottom: 0.25rem; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pl-1 { padding-left: 0.25rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+
+    .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+    .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+    .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+    .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+    .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .list-disc { list-style-type: disc; }
+    .list-inside { list-style-position: inside; }
+
+    .text-\[11px\] { font-size: 11px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .font-medium { font-weight: 500; }
+    .font-bold { font-weight: 700; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .tracking-widest { letter-spacing: 0.1em; }
+    .leading-relaxed { line-height: 1.625; }
+
+    /* Palette colori inline */
+    .text-\[\#e8b85c\] { color: #e8b85c; }
+    .text-\[\#d4a346\] { color: #d4a346; }
+    .text-\[\#998c75\] { color: #998c75; }
+    .text-\[\#ded6c6\] { color: #ded6c6; }
+    .text-\[\#8a6d3b\] { color: #8a6d3b; }
+    .text-\[\#6e614d\] { color: #6e614d; }
+    .text-\[\#1a150c\] { color: #1a150c; }
+    .text-\[\#2e2414\] { color: #2e2414; }
+    .text-\[\#a3e09b\] { color: #a3e09b; }
+    .bg-\[\#11100d\] { background-color: #11100d; }
+    .bg-\[\#11100d\]\/90 { background-color: rgba(17, 16, 13, 0.9); }
+    .bg-\[\#12100c\] { background-color: #12100c; }
+    .bg-\[\#15130f\] { background-color: #15130f; }
+    .bg-\[\#171511\] { background-color: #171511; }
+    .bg-\[\#8a6d3b\] { background-color: #8a6d3b; }
+    .bg-\[\#4ec944\] { background-color: #4ec944; }
+    .bg-gradient-to-b { background-image: linear-gradient(to bottom, #171511, #11100d); }
+    .border-\[\#5c4928\] { border-color: #5c4928; }
+    .border-\[\#8a6d3b\] { border-color: #8a6d3b; }
+    .border-\[\#e8b85c\] { border-color: #e8b85c; }
+    .border-\[\#b6f7b0\] { border-color: #b6f7b0; }
+    .shadow-\[0_0_8px_\#4ec944\] { box-shadow: 0 0 8px #4ec944; }
+    .drop-shadow-\[0_2px_4px_rgba\(0\,0\,0\,0\.9\)\] { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.9)); }
+    .accent-\[\#d4a346\] { accent-color: #d4a346; }
+
+    /* Breakpoint responsivi */
+    @media (min-width: 640px) {
+      .sm\:p-4 { padding: 1rem; }
+      .sm\:p-5 { padding: 1.25rem; }
+      .sm\:p-7 { padding: 1.75rem; }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-end { align-items: flex-end; }
+      .sm\:items-center { align-items: center; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sm\:w-28 { width: 7rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+      .sm\:text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    }
+    @media (min-width: 768px) {
+      .md\:inline { display: inline; }
+      .md\:flex { display: flex; }
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .md\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1280px) {
+      .xl\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .xl\:col-span-8 { grid-column: span 8 / span 8; }
+      .xl\:col-span-4 { grid-column: span 4 / span 4; }
+    }
+
+    .font-title {
+      font-family: 'Cinzel', Georgia, serif;
+      letter-spacing: 0.12em;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Cornici principali stile Machina Differentialis */
+    .machina-frame {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-brass);
+      box-shadow:
+        inset 0 0 22px rgba(0, 0, 0, 0.8),
+        0 4px 18px rgba(0, 0, 0, 0.65);
+      border-radius: 6px;
+      position: relative;
+    }
+
+    .machina-subframe {
+      background-color: var(--bg-panel-deep);
+      border: 1px solid var(--border-bronze);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85);
+      border-radius: 4px;
+    }
+
+    /* Placche metalliche smussate */
+    .brass-plaque {
+      background: linear-gradient(155deg, #8c6e3b 0%, #5e4722 55%, #3d2e14 100%);
+      border: 1px solid var(--amber-mid);
+      color: #120f0a;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 232, 180, 0.35),
+        0 3px 8px rgba(0, 0, 0, 0.75);
+      border-radius: 4px;
+      position: relative;
+    }
+
+    .brass-plaque::before,
+    .brass-plaque::after {
+      content: '';
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f0cf8e, #2e220e);
+      top: 5px;
+    }
+    .brass-plaque::before { left: 5px; }
+    .brass-plaque::after { right: 5px; }
+
+    /* Pulsanti ottone */
+    .btn-brass {
+      background: linear-gradient(180deg, #272219 0%, #191610 100%);
+      border: 1px solid var(--border-brass);
+      color: var(--amber-bright);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      transition: all 0.14s ease;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+      user-select: none;
+    }
+
+    .btn-brass:hover:not(:disabled) {
+      border-color: var(--amber-bright);
+      color: #fff2d4;
+      background: linear-gradient(180deg, #362e21 0%, #221d14 100%);
+      box-shadow: 0 0 10px rgba(232, 184, 92, 0.22);
+    }
+
+    .btn-brass:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-brass:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-brass-active {
+      background: linear-gradient(180deg, #8a6d3b 0%, #5e4823 100%) !important;
+      border-color: var(--amber-bright) !important;
+      color: #120f0a !important;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(232, 184, 92, 0.32);
+    }
+
+    .btn-brass-primary {
+      background: linear-gradient(180deg, #b08742 0%, #785926 100%);
+      border: 1px solid var(--amber-bright);
+      color: #110e09;
+      font-weight: 700;
+    }
+
+    .btn-brass-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #c99d51 0%, #8c682e 100%);
+      color: #0a0805;
+    }
+
+    /* Selettori e Slider */
+    .brass-select {
+      background-color: #11100d;
+      border: 1px solid var(--border-brass);
+      color: var(--amber-bright);
+      font-family: 'JetBrains Mono', monospace;
+      border-radius: 4px;
+      padding: 4px 8px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .brass-select:focus {
+      border-color: var(--amber-bright);
+    }
+
+    input[type="range"].brass-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #11100d;
+      border: 1px solid var(--border-bronze);
+      height: 6px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type="range"].brass-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #e8b85c, #8a6d3b);
+      border: 1px solid #fff0cc;
+      cursor: pointer;
+    }
+
+    /* Contenitore Canvas Toroidale */
+    .canvas-stage {
+      background-color: #0b0a08;
+      border: 1px solid var(--border-brass);
+      box-shadow:
+        inset 0 0 28px rgba(0, 0, 0, 0.95),
+        0 2px 10px rgba(0, 0, 0, 0.7);
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+    }
+
+    /* Schede Pattern */
+    .pattern-item {
+      background: linear-gradient(180deg, #1d1a14 0%, #14120e 100%);
+      border: 1px solid var(--border-bronze);
+      transition: all 0.14s ease;
+      cursor: pointer;
+    }
+
+    .pattern-item:hover {
+      border-color: var(--border-brass);
+      background: linear-gradient(180deg, #262119 0%, #1a1711 100%);
+    }
+
+    .pattern-item-selected {
+      border-color: var(--amber-bright) !important;
+      background: linear-gradient(180deg, #332919 0%, #211a10 100%) !important;
+      box-shadow: inset 0 0 12px rgba(232, 184, 92, 0.18);
+    }
+
+    /* Scrollbar personalizzata */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #11100d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #5c4928;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8a6d3b;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+
+  <div class="max-w-[1440px] mx-auto space-y-4">
+
+    <!-- INTESTAZIONE E NAVIGAZIONE -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-1">
+      <div>
+        <div class="flex items-baseline gap-3">
+          <h1 class="font-title text-2xl sm:text-3xl md:text-4xl font-bold text-[#e8b85c] tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+            LUDUS VITAE
+          </h1>
+          <span class="font-mono-tech text-xs sm:text-sm font-bold text-[#d4a346] bg-[#171511] border border-[#8a6d3b] px-2 py-0.5 rounded">
+            v1.3.5
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-[#998c75] mt-0.5">
+          Automa Cellulare di John Horton Conway — Regola B3/S23 su Superficie Toroidale
+        </p>
+      </div>
+
+      <nav class="flex items-center gap-2">
+        <button id="nav-sim" onclick="switchView('simulator')" class="btn-brass btn-brass-active px-4 py-2 uppercase tracking-wider">
+          SIMULATORE
+        </button>
+        <button id="nav-rules" onclick="switchView('rules')" class="btn-brass px-4 py-2 uppercase tracking-wider">
+          REGOLE &amp; STORIA
+        </button>
+      </nav>
+    </header>
+
+    <!-- VISTA REGOLE & STORIA -->
+    <section id="view-rules" class="hidden space-y-4">
+      <div class="machina-frame p-5 sm:p-7 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#5c4928] pb-3">
+          <div>
+            <h2 class="font-title text-xl sm:text-2xl text-[#e8b85c]">Principi dell'Automa Cellulare di Conway (1970)</h2>
+            <p class="text-sm text-[#998c75]">Sistemi dinamici discreti, emergenza e universalità computazionale</p>
+          </div>
+          <button onclick="switchView('simulator')" class="btn-brass btn-brass-primary px-4 py-2 uppercase tracking-wider self-start">
+            Torna al Simulatore
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm leading-relaxed">
+          <div class="machina-subframe p-4 space-y-2">
+            <h3 class="font-title text-[#d4a346] text-base font-bold">1. Le Regole di Transizione (B3/S23)</h3>
+            <p class="text-[#ded6c6]">
+              Ogni cella della matrice bidimensionale interagisce con le sue <strong>8 celle adiacenti</strong> (vicinato di Moore: ortogonali e diagonali). Ad ogni battito discreto di generazione, lo stato di tutte le celle viene aggiornato simultaneamente secondo tre leggi:
+            </p>
+            <ul class="list-disc list-inside text-[#ded6c6] space-y-1 pt-1">
+              <li><strong class="text-[#e8b85c]">Nascita (B3):</strong> una cella morta con esattamente 3 vicini vivi diventa viva nella generazione successiva.</li>
+              <li><strong class="text-[#e8b85c]">Sopravvivenza (S23):</strong> una cella viva con 2 o 3 vicini vivi rimane viva.</li>
+              <li><strong class="text-[#e8b85c]">Morte:</strong> una cella viva con meno di 2 vicini (isolamento) o più di 3 vicini (sovrappopolazione) muore.</li>
+            </ul>
+          </div>
+
+          <div class="machina-subframe p-4 space-y-2">
+            <h3 class="font-title text-[#d4a346] text-base font-bold">2. Topologia Toroidale (Spazio Chiuso Senza Bordi)</h3>
+            <p class="text-[#ded6c6]">
+              In questa macchina, la griglia rettangolare di dimensioni <em>W &times; H</em> è avvolta su se stessa come la superficie di un <strong>toro</strong> (ciambella geometrica).
+            </p>
+            <p class="text-[#ded6c6]">
+              Il bordo destro è direttamente adiacente al bordo sinistro e il bordo inferiore è contiguo a quello superiore: una navicella che attraversa un margine rientra istantaneamente dal lato opposto mantenendo intatta la propria struttura e velocità.
+            </p>
+          </div>
+        </div>
+
+        <div class="machina-subframe p-4 space-y-3">
+          <h3 class="font-title text-[#d4a346] text-base font-bold">3. Tassonomia delle Configurazioni Note</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs leading-relaxed">
+            <div class="bg-[#171511] border border-[#5c4928] p-3 rounded">
+              <div class="font-title text-[#e8b85c] font-bold mb-1">STILL LIFES</div>
+              <p class="text-[#ded6c6]">Configurazioni stabili invarianti (periodo 1). Ogni cella viva ha 2 o 3 vicini e nessuna cella morta ha 3 vicini.</p>
+            </div>
+            <div class="bg-[#171511] border border-[#5c4928] p-3 rounded">
+              <div class="font-title text-[#e8b85c] font-bold mb-1">OSCILLATORI</div>
+              <p class="text-[#ded6c6]">Strutture cicliche che ritornano esattamente allo stato iniziale dopo un numero finito di generazioni detto <em>periodo</em>.</p>
+            </div>
+            <div class="bg-[#171511] border border-[#5c4928] p-3 rounded">
+              <div class="font-title text-[#e8b85c] font-bold mb-1">SPACESHIPS</div>
+              <p class="text-[#ded6c6]">Oscillatori traslanti che si spostano attraverso il reticolo con velocità misurata in frazioni della velocità della luce <em>c</em> (1 cella/gen).</p>
+            </div>
+            <div class="bg-[#171511] border border-[#5c4928] p-3 rounded">
+              <div class="font-title text-[#e8b85c] font-bold mb-1">GUNS (CANNONI)</div>
+              <p class="text-[#ded6c6]">Pattern stazionari periodici che emettono regolarmente un flusso continuo di navicelle (es. Gosper Glider Gun, 1970).</p>
+            </div>
+            <div class="bg-[#171511] border border-[#5c4928] p-3 rounded">
+              <div class="font-title text-[#e8b85c] font-bold mb-1">METHUSELAHS</div>
+              <p class="text-[#ded6c6]">Piccoli nuclei iniziali che evolvono caoticamente per centinaia o migliaia di generazioni prima di stabilizzarsi.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA SIMULATORE PRINCIPALE -->
+    <main id="view-simulator" class="space-y-4">
+
+      <!-- PANNELLO MACCHINA -->
+      <section class="machina-frame overflow-hidden">
+
+        <!-- BARRA DI STATO SUPERIORE -->
+        <div class="bg-[#11100d] border-b border-[#5c4928] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-4 font-mono-tech text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+              <span id="status-led" class="inline-block w-2.5 h-2.5 rounded-full bg-[#8a6d3b] border border-[#e8b85c]"></span>
+              <span id="status-label" class="text-[#e8b85c] font-bold tracking-wider uppercase">FERMA</span>
+            </div>
+            <span class="text-[#5c4928]">|</span>
+            <div>
+              <span class="text-[#998c75]">generazione:</span>
+              <span id="stat-gen" class="text-[#e8b85c] font-bold">0</span>
+            </div>
+            <span class="text-[#5c4928]">|</span>
+            <div>
+              <span class="text-[#998c75]">celle vive:</span>
+              <span id="stat-alive" class="text-[#e8b85c] font-bold">0</span>
+            </div>
+            <span class="text-[#5c4928]">|</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[#998c75]">toro:</span>
+              <select id="grid-size-select" onchange="changeGridSize()" class="brass-select text-xs py-0.5 px-2">
+                <option value="72x44">72 &times; 44 (Compatta)</option>
+                <option value="96x58" selected>96 &times; 58 (Standard)</option>
+                <option value="128x76">128 &times; 76 (Estesa)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Controlli Primari Esecuzione -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-toggle-run" onclick="toggleSimulation()" class="btn-brass btn-brass-primary px-4 py-1.5 uppercase">
+              AVVIA
+            </button>
+            <button id="btn-step" onclick="stepSimulation()" class="btn-brass px-3 py-1.5 uppercase">
+              PASSO
+            </button>
+            <button onclick="clearWorld()" class="btn-brass px-3 py-1.5 uppercase">
+              SVUOTA
+            </button>
+            <button onclick="randomizeWorld()" class="btn-brass px-3 py-1.5 uppercase">
+              CASUALE
+            </button>
+          </div>
+        </div>
+
+        <!-- BARRA SECONDARIA: MODALITÀ STRUMENTO, TRASFORMAZIONI E VELOCITÀ -->
+        <div class="bg-[#15130f] border-b border-[#5c4928] px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+          <!-- Selettore Modalità Interazione -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono-tech text-xs text-[#998c75] uppercase">Strumento:</span>
+            <button id="mode-draw" onclick="setInteractionMode('draw')" class="btn-brass btn-brass-active px-3 py-1">
+              DISEGNA / CANCELLA
+            </button>
+            <button id="mode-stamp" onclick="setInteractionMode('stamp')" class="btn-brass px-3 py-1">
+              TIMBRO PATTERN
+            </button>
+
+            <!-- Controlli Orientamento Pattern (attivi in modalità timbro) -->
+            <div id="stamp-transforms" class="flex items-center gap-1.5 pl-1 border-l border-[#5c4928]">
+              <button onclick="rotateSelectedPattern()" class="btn-brass px-2.5 py-1" title="Ruota il pattern di 90 gradi in senso orario">
+                RUOTA 90&deg;
+              </button>
+              <button onclick="flipSelectedPattern()" class="btn-brass px-2.5 py-1" title="Rifletti orizzontalmente il pattern">
+                RIFLETTI
+              </button>
+            </div>
+          </div>
+
+          <!-- Controllo Velocità e Opzioni Visive -->
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="flex items-center gap-1.5 font-mono-tech text-xs text-[#998c75] cursor-pointer select-none">
+              <input id="chk-trails" type="checkbox" checked onchange="renderGrid()" class="accent-[#d4a346] cursor-pointer" />
+              <span>Scia termica</span>
+            </label>
+
+            <div class="flex items-center gap-2">
+              <span class="font-mono-tech text-xs text-[#998c75]">Velocità:</span>
+              <input id="speed-slider" type="range" min="1" max="60" value="18" oninput="updateSpeed(this.value)" class="brass-slider w-24 sm:w-28" />
+              <span id="speed-label" class="font-mono-tech text-xs text-[#e8b85c] w-14 text-right">18 gen/s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- AREA PRINCIPALE: GRIGLIA TOROIDALE + CATALOGO CONFIGURAZIONI -->
+        <div class="p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-12 gap-4 bg-gradient-to-b from-[#171511] to-[#11100d]">
+
+          <!-- COLONNA SINISTRA (8 col): GRIGLIA TOROIDALE INTERATTIVA -->
+          <div class="xl:col-span-8 flex flex-col space-y-2.5">
+            <!-- Placche Informative Sintetiche -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="brass-plaque px-3.5 py-2 flex items-center justify-between">
+                <div>
+                  <div class="font-title text-[11px] font-bold uppercase text-[#1a150c]">TOPOLOGIA</div>
+                  <div id="topology-sub" class="text-[11px] text-[#2e2414]">clicca per vista 3D</div>
+                </div>
+                <button
+                  id="btn-toggle-topology"
+                  onclick="toggleTopologyView()"
+                  title="Commuta tra rappresentazione planare TORO 2D e modello tridimensionale ruotabile TORO 3D"
+                  class="btn-brass btn-brass-primary px-3 py-1.5 text-xs uppercase tracking-wider shrink-0"
+                >
+                  TORO 2D
+                </button>
+              </div>
+
+              <div class="brass-plaque px-3.5 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-title text-[11px] font-bold uppercase text-[#1a150c] truncate">COORDINATE CURSORE</div>
+                  <div class="text-[11px] text-[#2e2414] truncate">cella toroidale attiva</div>
+                </div>
+                <div id="cursor-coords" class="font-mono-tech text-xs font-bold bg-[#12100c] text-[#e8b85c] px-2 py-1 rounded border border-[#8a6d3b] w-[116px] text-center whitespace-nowrap tabular-nums shrink-0">
+                  X: --, Y: --
+                </div>
+              </div>
+
+              <div class="brass-plaque px-3.5 py-2 flex items-center justify-between">
+                <div>
+                  <div class="font-title text-[11px] font-bold uppercase text-[#1a150c]">PATTERN ATTIVO</div>
+                  <div id="active-pattern-meta" class="text-[11px] text-[#2e2414] truncate max-w-[130px]">
+                    Glider (Aliante)
+                  </div>
+                </div>
+                <div id="active-pattern-rot" class="font-mono-tech text-xs font-bold bg-[#12100c] text-[#e8b85c] px-2 py-1 rounded border border-[#8a6d3b]">
+                  0&deg;
+                </div>
+              </div>
+            </div>
+
+            <!-- Canvas del Mondo Toroidale (2D / 3D) -->
+            <div class="canvas-stage" id="canvas-wrapper">
+              <canvas id="life-canvas"></canvas>
+
+              <!-- Controlli sovrapposti dedicati alla vista TORO 3D -->
+              <div id="controls-3d-overlay" class="hidden absolute top-2.5 right-2.5 flex flex-wrap items-center gap-1.5 bg-[#11100d]/90 border border-[#8a6d3b] px-2.5 py-1.5 rounded shadow-lg z-10">
+                <button id="btn-3d-autorotate" onclick="toggle3DAutoRotate()" class="btn-brass px-2 py-0.5 text-[11px] uppercase">
+                  AUTO-ROTAZIONE: OFF
+                </button>
+                <button onclick="reset3DCamera()" class="btn-brass px-2 py-0.5 text-[11px] uppercase">
+                  CENTRA VISTA
+                </button>
+              </div>
+            </div>
+
+            <!-- Barra istruzioni contestuali sotto la griglia -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech text-[#998c75] px-1">
+              <span id="interaction-hint">
+                Clicca o trascina sulla griglia per attivare/disattivare singole celle.
+              </span>
+              <span class="text-[#8a6d3b]">Regola B3/S23 &bull; Bordi opposti connessi</span>
+            </div>
+          </div>
+
+          <!-- COLONNA DESTRA (4 col): ARCHIVIO CONFIGURAZIONI NOTE -->
+          <div class="xl:col-span-4 flex flex-col machina-subframe p-3.5 space-y-3">
+            <div class="border-b border-[#5c4928] pb-2 flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-title text-sm sm:text-base font-bold text-[#e8b85c] uppercase tracking-wider">
+                  ARCHIVIO CONFIGURAZIONI
+                </h2>
+                <p class="text-xs text-[#998c75]">Seleziona un pattern per caricarlo o timbrarlo</p>
+              </div>
+              <button onclick="loadPatternAtCenter()" class="btn-brass btn-brass-primary px-2.5 py-1.5 text-[11px] uppercase whitespace-nowrap" title="Svuota la griglia e posiziona il pattern selezionato al centro">
+                CARICA AL CENTRO
+              </button>
+            </div>
+
+            <!-- Filtro Categorie -->
+            <div class="flex flex-wrap gap-1" id="category-tabs">
+              <!-- Popolato da JS -->
+            </div>
+
+            <!-- Scheda Dettaglio Pattern Selezionato -->
+            <div class="bg-[#171511] border border-[#5c4928] p-2.5 rounded space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span id="detail-name" class="font-title text-xs sm:text-sm font-bold text-[#e8b85c]">Glider (Aliante)</span>
+                <span id="detail-badge" class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-[#11100d] border border-[#8a6d3b] text-[#d4a346]">
+                  c/4 diagonale
+                </span>
+              </div>
+              <p id="detail-desc" class="text-xs text-[#ded6c6] leading-relaxed">
+                La più piccola navicella conosciuta nel Gioco della Vita. Si sposta diagonalmente di una cella ogni 4 generazioni.
+              </p>
+              <div class="flex items-center justify-between pt-1">
+                <span id="detail-size" class="font-mono-tech text-[11px] text-[#998c75]">Dimensione: 3&times;3</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="insertPatternAtCenterAdditive()" class="btn-brass px-2 py-0.5 text-[11px]" title="Aggiunge al centro senza cancellare le celle già presenti">
+                    + Aggiungi al centro
+                  </button>
+                  <button onclick="activateStampForSelected()" class="btn-brass px-2 py-0.5 text-[11px]">
+                    Usa Timbro
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lista Scrollabile dei Pattern -->
+            <div id="pattern-list" class="space-y-1.5 overflow-y-auto max-h-[370px] pr-1">
+              <!-- Popolata da JS -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6e614d] pb-3 px-1 font-mono-tech">
+      <span class="font-title tracking-wider text-[#8a6d3b] font-bold">OFFICINA DEGLI ENIGMI</span>
+      <span>LUDUS VITAE v1.3.5 — Simulatore Toroidale del Gioco della Vita di Conway (B3/S23)</span>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CATALOGO COMPLETO DEI PATTERN NOTI (COORDINATE VERIFICATE B3/S23)
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'all', label: 'Tutti' },
+      { id: 'still', label: 'Still Lifes' },
+      { id: 'osc', label: 'Oscillatori' },
+      { id: 'ship', label: 'Spaceships' },
+      { id: 'gun', label: 'Guns' },
+      { id: 'meth', label: 'Methuselahs' }
+    ];
+
+    /**
+     * Ogni pattern è definito come array di stringhe ASCII dove 'O' = cella viva, '.' = cella morta.
+     * In questo modo le proporzioni e le coordinate sono leggibili, esatte e facili da ruotare/riflettere.
+     */
+    const PATTERNS = [
+      // --- STILL LIFES (VITE STATICHE) ---
+      {
+        id: 'block',
+        name: 'Block (Blocco)',
+        category: 'still',
+        badge: 'Periodo 1 (4 celle)',
+        description: 'La più comune vita statica: un quadrato 2x2 in cui ogni cella ha esattamente 3 vicini.',
+        rows: [
+          'OO',
+          'OO'
+        ]
+      },
+      {
+        id: 'beehive',
+        name: 'Bee-hive (Alveare)',
+        category: 'still',
+        badge: 'Periodo 1 (6 celle)',
+        description: 'Configurazione esagonale simmetrica a 6 celle, seconda vita statica più frequente in natura.',
+        rows: [
+          '.OO.',
+          'O..O',
+          '.OO.'
+        ]
+      },
+      {
+        id: 'loaf',
+        name: 'Loaf (Pagnotta)',
+        category: 'still',
+        badge: 'Periodo 1 (7 celle)',
+        description: 'Vita statica a 7 celle con asse di simmetria diagonale.',
+        rows: [
+          '.OO.',
+          'O..O',
+          '.O.O',
+          '..O.'
+        ]
+      },
+      {
+        id: 'boat',
+        name: 'Boat (Barca)',
+        category: 'still',
+        badge: 'Periodo 1 (5 celle)',
+        description: 'L\'unica vita statica composta da esattamente 5 celle.',
+        rows: [
+          'OO.',
+          'O.O',
+          '.O.'
+        ]
+      },
+      {
+        id: 'tub',
+        name: 'Tub (Vasca)',
+        category: 'still',
+        badge: 'Periodo 1 (4 celle)',
+        description: 'Anello diagonale simmetrico a 4 celle con una cavità centrale vuota.',
+        rows: [
+          '.O.',
+          'O.O',
+          '.O.'
+        ]
+      },
+      {
+        id: 'pond',
+        name: 'Pond (Stagno)',
+        category: 'still',
+        badge: 'Periodo 1 (8 celle)',
+        description: 'Anello ottagonale simmetrico a 8 celle con interno vuoto 2x2.',
+        rows: [
+          '.OO.',
+          'O..O',
+          'O..O',
+          '.OO.'
+        ]
+      },
+      {
+        id: 'ship',
+        name: 'Ship (Nave)',
+        category: 'still',
+        badge: 'Periodo 1 (6 celle)',
+        description: 'Variante della Barca con due vertici opposti chiusi.',
+        rows: [
+          'OO.',
+          'O.O',
+          '.OO'
+        ]
+      },
+      {
+        id: 'eater1',
+        name: 'Eater 1 (Mangiatore 1)',
+        category: 'still',
+        badge: 'Catalizzatore (7 celle)',
+        description: 'Vita statica scoperta da Bill Gosper capace di assorbire e distruggere un aliante in arrivo rigenerandosi.',
+        rows: [
+          'OO..',
+          'O.O.',
+          '..O.',
+          '..OO'
+        ]
+      },
+
+      // --- OSCILLATORI ---
+      {
+        id: 'blinker',
+        name: 'Blinker',
+        category: 'osc',
+        badge: 'Periodo 2 (3 celle)',
+        description: 'Il più piccolo e comune oscillatore: una barra di 3 celle che alterna orientamento orizzontale e verticale.',
+        rows: [
+          'OOO'
+        ]
+      },
+      {
+        id: 'toad',
+        name: 'Toad (Rospo)',
+        category: 'osc',
+        badge: 'Periodo 2 (6 celle)',
+        description: 'Oscillatore a 6 celle formato da due file sfalsate di tre celle.',
+        rows: [
+          '.OOO',
+          'OOO.'
+        ]
+      },
+      {
+        id: 'beacon',
+        name: 'Beacon (Faro)',
+        category: 'osc',
+        badge: 'Periodo 2 (6 celle)',
+        description: 'Due blocchi 2x2 che si toccano al vertice facendo lampeggiare le due celle interne.',
+        rows: [
+          'OO..',
+          'OO..',
+          '..OO',
+          '..OO'
+        ]
+      },
+      {
+        id: 'clock',
+        name: 'Clock (Orologio)',
+        category: 'osc',
+        badge: 'Periodo 2 (6 celle)',
+        description: 'Oscillatore compatto di periodo 2 le cui lancette interne ruotano alternativamente.',
+        rows: [
+          '..O.',
+          'O.O.',
+          '.O.O',
+          '.O..'
+        ]
+      },
+      {
+        id: 'pulsar',
+        name: 'Pulsar',
+        category: 'osc',
+        badge: 'Periodo 3 (48 celle)',
+        description: 'Il più celebre oscillatore di periodo 3, dotato di simmetria ottagonale completa.',
+        rows: [
+          '..OOO...OOO..',
+          '.............',
+          'O....O.O....O',
+          'O....O.O....O',
+          'O....O.O....O',
+          '..OOO...OOO..',
+          '.............',
+          '..OOO...OOO..',
+          'O....O.O....O',
+          'O....O.O....O',
+          'O....O.O....O',
+          '.............',
+          '..OOO...OOO..'
+        ]
+      },
+      {
+        id: 'pentadecathlon',
+        name: 'Penta-decathlon',
+        category: 'osc',
+        badge: 'Periodo 15 (12 celle)',
+        description: 'Oscillatore di periodo 15 scoperto da John Conway nel 1970, fondamentale come riflettore di alianti.',
+        rows: [
+          '..O....O..',
+          'OO.OOOO.OO',
+          '..O....O..'
+        ]
+      },
+      {
+        id: 'figure8',
+        name: 'Figure Eight (Otto)',
+        category: 'osc',
+        badge: 'Periodo 8 (12 celle)',
+        description: 'Due blocchi 3x3 uniti diagonalmente che pulsano con un ciclo di 8 generazioni.',
+        rows: [
+          'OOO...',
+          'OOO...',
+          'OOO...',
+          '...OOO',
+          '...OOO',
+          '...OOO'
+        ]
+      },
+      {
+        id: 'kok_galaxy',
+        name: "Kok's Galaxy (Galassia di Kok)",
+        category: 'osc',
+        badge: 'Periodo 8 (28 celle)',
+        description: 'Oscillatore rotante a simmetria ciclica scoperto da Jan Kok nel 1971.',
+        rows: [
+          'OOOOOO.OO',
+          'OOOOOO.OO',
+          '.......OO',
+          'OO.....OO',
+          'OO.....OO',
+          'OO.....OO',
+          'OO.......',
+          'OO.OOOOOO',
+          'OO.OOOOOO'
+        ]
+      },
+
+      // --- SPACESHIPS (NAVICELLE) ---
+      {
+        id: 'glider',
+        name: 'Glider (Aliante)',
+        category: 'ship',
+        badge: 'c/4 diagonale (5 celle)',
+        description: 'La più piccola navicella esistente: avanza in diagonale di 1 cella ogni 4 generazioni.',
+        rows: [
+          '.O.',
+          '..O',
+          'OOO'
+        ]
+      },
+      {
+        id: 'lwss',
+        name: 'Light-weight spaceship (LWSS)',
+        category: 'ship',
+        badge: 'c/2 ortogonale (9 celle)',
+        description: 'Navicella leggera che viaggia orizzontalmente alla velocità c/2 (2 celle ogni 4 generazioni).',
+        rows: [
+          '.O..O',
+          'O....',
+          'O...O',
+          'OOOO.'
+        ]
+      },
+      {
+        id: 'mwss',
+        name: 'Middle-weight spaceship (MWSS)',
+        category: 'ship',
+        badge: 'c/2 ortogonale (11 celle)',
+        description: 'Navicella di peso medio a velocità c/2 lungo gli assi ortogonali.',
+        rows: [
+          '...O..',
+          '.O...O',
+          'O.....',
+          'O....O',
+          'OOOOO.'
+        ]
+      },
+      {
+        id: 'hwss',
+        name: 'Heavy-weight spaceship (HWSS)',
+        category: 'ship',
+        badge: 'c/2 ortogonale (13 celle)',
+        description: 'La più grande delle tre navicelle ortogonali classiche a velocità c/2.',
+        rows: [
+          '...OO..',
+          '.O....O',
+          'O......',
+          'O.....O',
+          'OOOOOO.'
+        ]
+      },
+      {
+        id: 'copperhead',
+        name: 'Copperhead (Testa di rame)',
+        category: 'ship',
+        badge: 'c/10 ortogonale (28 celle)',
+        description: 'Navicella simmetrica scoperta nel 2016 da zdr che avanza ortogonalmente di 1 cella ogni 10 generazioni.',
+        rows: [
+          '.OO..OO.',
+          '...OO...',
+          '...OO...',
+          'O.O..O.O',
+          'O......O',
+          '........',
+          'O......O',
+          '.OO..OO.',
+          '..OOOO..',
+          '........',
+          '...OO...',
+          '...OO...'
+        ]
+      },
+
+      // --- GUNS (CANNONI DI ALIANTI) ---
+      {
+        id: 'gosper_gun',
+        name: 'Gosper Glider Gun',
+        category: 'gun',
+        badge: 'Periodo 30 (36x9)',
+        description: 'Scoperto da Bill Gosper nel 1970: emette un nuovo aliante ogni 30 generazioni dimostrando che la popolazione può crescere all\'infinito.',
+        rows: [
+          '........................O...........',
+          '......................O.O...........',
+          '............OO......OO............OO',
+          '...........O...O....OO............OO',
+          'OO........O.....O...OO..............',
+          'OO........O...O.OO....O.O...........',
+          '..........O.....O.......O...........',
+          '...........O...O....................',
+          '............OO......................'
+        ]
+      },
+      {
+        id: 'simkin_gun',
+        name: 'Simkin Glider Gun',
+        category: 'gun',
+        badge: 'Periodo 120 (33x21)',
+        description: 'Scoperto da Michael Simkin nel 2015: cannone compatto a base di vite statiche che spara un aliante ogni 120 generazioni.',
+        rows: [
+          'OO.....OO........................',
+          'OO.....OO........................',
+          '.................................',
+          '....OO...........................',
+          '....OO...........................',
+          '.................................',
+          '.................................',
+          '.................................',
+          '.................................',
+          '......................OO.OO......',
+          '.....................O.....O.....',
+          '.....................O......O..OO',
+          '.....................OOO...O...OO',
+          '..........................O......',
+          '.................................',
+          '.................................',
+          '.................................',
+          '....................OO...........',
+          '....................O............',
+          '.....................OOO.........',
+          '.......................O.........'
+        ]
+      },
+
+      // --- METHUSELAHS & ALTRI PATTERN CELEBRI ---
+      {
+        id: 'r_pentomino',
+        name: 'R-pentomino',
+        category: 'meth',
+        badge: '1103 generazioni (5 celle)',
+        description: 'Il più famoso Matusalemme: partendo da sole 5 celle evolve per 1103 generazioni prima di stabilizzarsi in 116 celle.',
+        rows: [
+          '.OO',
+          'OO.',
+          '.O.'
+        ]
+      },
+      {
+        id: 'diehard',
+        name: 'Diehard (Duro a morire)',
+        category: 'meth',
+        badge: 'Estinzione a 130 gen',
+        description: 'Configurazione di 7 celle che scompare completamente dopo esattamente 130 generazioni.',
+        rows: [
+          '......O.',
+          'OO......',
+          '.O...OOO'
+        ]
+      },
+      {
+        id: 'acorn',
+        name: 'Acorn (Ghianda)',
+        category: 'meth',
+        badge: '5206 generazioni (7 celle)',
+        description: 'Minuscolo seme di 7 celle che genera una complessa esplosione evolutiva per 5206 generazioni.',
+        rows: [
+          '.O.....',
+          '...O...',
+          'OO..OOO'
+        ]
+      },
+      {
+        id: 'pi_heptomino',
+        name: 'Pi-heptomino',
+        category: 'meth',
+        badge: '173 generazioni (7 celle)',
+        description: 'Eptomino a forma di lettera Pi greco che produce numerosi alianti e detriti prima di assestarsi.',
+        rows: [
+          'OOO',
+          'O.O',
+          'O.O'
+        ]
+      },
+      {
+        id: 'rabbits',
+        name: 'Rabbits (Conigli)',
+        category: 'meth',
+        badge: '17331 generazioni (9 celle)',
+        description: 'Matusalemme a 9 celle caratterizzato da una lunghissima proliferazione prima della stabilità.',
+        rows: [
+          'O...OOO',
+          'OOO..O.',
+          '.O.....'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // STATO DEL SIMULATORE
+    // =========================================================================
+    let cols = 96;
+    let rows = 58;
+    let grid = [];      // Matrice corrente [y][x] -> 0 o 1
+    let nextGrid = [];  // Buffer generazione successiva
+    let trailGrid = []; // Scia termica [y][x] -> valore decadimento 0..1
+
+    let generation = 0;
+    let aliveCount = 0;
+    let isRunning = false;
+    let targetFps = 18;
+    let lastFrameTime = 0;
+    let animFrameId = null;
+
+    // Stato Strumenti e Catalogo Pattern
+    let interactionMode = 'draw'; // 'draw' | 'stamp'
+    let currentCategory = 'all';
+    let selectedPatternId = 'glider';
+    let patternRotation = 0; // 0, 90, 180, 270
+    let patternFlipped = false;
+
+    // Stato Puntatore / Cursore
+    let isPointerDown = false;
+    let drawPaintValue = 1;
+    let hoverCell = null; // { x, y } oppure null
+
+    // Stato Canvas & Vista Topologica ('2d' | '3d')
+    let canvas, ctx;
+    let cellSize = 10;
+    let topologyView = '2d';
+
+    // Parametri Camera & Fisica Rotazione Toro 3D
+    let camYaw = 0.52;
+    let camPitch = 0.56;
+    let velYaw = 0;
+    let velPitch = 0;
+    let camZoom = 1.0;
+    let autoRotate3D = false;
+    let pointerDownPos = null;
+    let lastPointerPos = null;
+    let didDrag3D = false;
+    let projectedFrontQuads = []; // Cache poligoni frontali per ray-picking 3D
+    let inertiaLoopId = null;
+
+    // =========================================================================
+    // INIZIALIZZAZIONE
+    // =========================================================================
+    window.onload = function () {
+      canvas = document.getElementById('life-canvas');
+      ctx = canvas.getContext('2d');
+
+      initGrids(cols, rows);
+      renderCategoryTabs();
+      renderPatternList();
+      selectPattern('glider', false);
+
+      // Carica un aliante al centro all'apertura per mostrare subito la griglia pronta
+      placePattern(getTransformedSelectedMatrix(), Math.floor(cols / 2) - 1, Math.floor(rows / 2) - 1, true);
+
+      bindCanvasEvents();
+      resizeCanvas();
+      updateStatsUI();
+      renderView();
+      start3DInertiaLoop();
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        renderView();
+      });
+    };
+
+    function initGrids(c, r) {
+      cols = c;
+      rows = r;
+      grid = Array.from({ length: rows }, () => new Uint8Array(cols));
+      nextGrid = Array.from({ length: rows }, () => new Uint8Array(cols));
+      trailGrid = Array.from({ length: rows }, () => new Float32Array(cols));
+    }
+
+    function switchView(viewName) {
+      const simEl = document.getElementById('view-simulator');
+      const rulesEl = document.getElementById('view-rules');
+      const navSim = document.getElementById('nav-sim');
+      const navRules = document.getElementById('nav-rules');
+
+      if (viewName === 'rules') {
+        pauseSimulation();
+        simEl.classList.add('hidden');
+        rulesEl.classList.remove('hidden');
+        navRules.classList.add('btn-brass-active');
+        navSim.classList.remove('btn-brass-active');
+      } else {
+        rulesEl.classList.add('hidden');
+        simEl.classList.remove('hidden');
+        navSim.classList.add('btn-brass-active');
+        navRules.classList.remove('btn-brass-active');
+        resizeCanvas();
+        renderView();
+      }
+    }
+
+    function toggleTopologyView() {
+      topologyView = topologyView === '2d' ? '3d' : '2d';
+      const btn = document.getElementById('btn-toggle-topology');
+      const sub = document.getElementById('topology-sub');
+      const overlay3D = document.getElementById('controls-3d-overlay');
+
+      if (topologyView === '3d') {
+        btn.textContent = 'TORO 3D';
+        sub.textContent = 'clicca per vista 2D';
+        overlay3D.classList.remove('hidden');
+      } else {
+        btn.textContent = 'TORO 2D';
+        sub.textContent = 'clicca per vista 3D';
+        overlay3D.classList.add('hidden');
+      }
+
+      hoverCell = null;
+      updateInteractionHint();
+      resizeCanvas();
+      renderView();
+    }
+
+    function toggle3DAutoRotate() {
+      autoRotate3D = !autoRotate3D;
+      const btn = document.getElementById('btn-3d-autorotate');
+      btn.textContent = `AUTO-ROTAZIONE: ${autoRotate3D ? 'ON' : 'OFF'}`;
+      if (autoRotate3D) {
+        btn.classList.add('btn-brass-active');
+      } else {
+        btn.classList.remove('btn-brass-active');
+      }
+    }
+
+    function reset3DCamera() {
+      camYaw = 0.52;
+      camPitch = 0.56;
+      velYaw = 0;
+      velPitch = 0;
+      camZoom = 1.0;
+      renderView();
+    }
+
+    function updateInteractionHint() {
+      const hint = document.getElementById('interaction-hint');
+      if (topologyView === '3d') {
+        hint.textContent = 'Trascina con il mouse per ruotare il toro 3D, usa la rotella per lo zoom (sola esplorazione; passa a TORO 2D per modificare le celle).';
+      } else {
+        hint.textContent = interactionMode === 'draw'
+          ? 'Clicca o trascina sulla griglia per attivare/disattivare singole celle.'
+          : 'Clicca sulla griglia per timbrare il pattern selezionato (usa RUOTA 90° o RIFLETTI per orientarlo).';
+      }
+    }
+
+    // =========================================================================
+    // MOTORE CELLULARE TOROIDALE B3/S23
+    // =========================================================================
+    function stepGeneration() {
+      let alive = 0;
+      const useTrails = document.getElementById('chk-trails').checked;
+
+      for (let y = 0; y < rows; y++) {
+        const yUp = (y - 1 + rows) % rows;
+        const yDown = (y + 1) % rows;
+        const rowUp = grid[yUp];
+        const rowMid = grid[y];
+        const rowDown = grid[yDown];
+        const targetRow = nextGrid[y];
+        const trailRow = trailGrid[y];
+
+        for (let x = 0; x < cols; x++) {
+          const xLeft = (x - 1 + cols) % cols;
+          const xRight = (x + 1) % cols;
+
+          const neighbors =
+            rowUp[xLeft] + rowUp[x] + rowUp[xRight] +
+            rowMid[xLeft] + rowMid[xRight] +
+            rowDown[xLeft] + rowDown[x] + rowDown[xRight];
+
+          const current = rowMid[x];
+          let nextVal = 0;
+
+          if (current === 1) {
+            nextVal = (neighbors === 2 || neighbors === 3) ? 1 : 0;
+          } else {
+            nextVal = (neighbors === 3) ? 1 : 0;
+          }
+
+          targetRow[x] = nextVal;
+          if (nextVal === 1) {
+            alive++;
+            trailRow[x] = 1.0;
+          } else if (useTrails && trailRow[x] > 0.02) {
+            trailRow[x] *= 0.72;
+          } else {
+            trailRow[x] = 0;
+          }
+        }
+      }
+
+      // Scambio buffer
+      const temp = grid;
+      grid = nextGrid;
+      nextGrid = temp;
+
+      generation++;
+      aliveCount = alive;
+      updateStatsUI();
+    }
+
+    function animationLoop(timestamp) {
+      if (!isRunning) return;
+      const interval = 1000 / targetFps;
+      if (timestamp - lastFrameTime >= interval) {
+        lastFrameTime = timestamp - ((timestamp - lastFrameTime) % interval);
+        stepGeneration();
+        renderView();
+      }
+      animFrameId = requestAnimationFrame(animationLoop);
+    }
+
+    function start3DInertiaLoop() {
+      function tick() {
+        if (topologyView === '3d' && document.getElementById('view-rules').classList.contains('hidden')) {
+          let needsRedraw = false;
+
+          if (autoRotate3D && !isPointerDown) {
+            camYaw += 0.0065;
+            needsRedraw = true;
+          }
+
+          if (!isPointerDown && (Math.abs(velYaw) > 0.0001 || Math.abs(velPitch) > 0.0001)) {
+            camYaw += velYaw;
+            camPitch = Math.max(-1.45, Math.min(1.45, camPitch + velPitch));
+            velYaw *= 0.91;
+            velPitch *= 0.91;
+            needsRedraw = true;
+          }
+
+          if (needsRedraw && !isRunning) {
+            renderView();
+          }
+        }
+        inertiaLoopId = requestAnimationFrame(tick);
+      }
+      inertiaLoopId = requestAnimationFrame(tick);
+    }
+
+    function toggleSimulation() {
+      if (isRunning) {
+        pauseSimulation();
+      } else {
+        startSimulation();
+      }
+    }
+
+    function startSimulation() {
+      if (isRunning) return;
+      isRunning = true;
+      lastFrameTime = performance.now();
+      updateRunStatusUI();
+      animFrameId = requestAnimationFrame(animationLoop);
+    }
+
+    function pauseSimulation() {
+      isRunning = false;
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      updateRunStatusUI();
+    }
+
+    function stepSimulation() {
+      pauseSimulation();
+      stepGeneration();
+      renderView();
+    }
+
+    function clearWorld() {
+      pauseSimulation();
+      for (let y = 0; y < rows; y++) {
+        grid[y].fill(0);
+        trailGrid[y].fill(0);
+      }
+      generation = 0;
+      aliveCount = 0;
+      updateStatsUI();
+      renderView();
+    }
+
+    function randomizeWorld() {
+      pauseSimulation();
+      let alive = 0;
+      for (let y = 0; y < rows; y++) {
+        trailGrid[y].fill(0);
+        for (let x = 0; x < cols; x++) {
+          const val = Math.random() < 0.28 ? 1 : 0;
+          grid[y][x] = val;
+          if (val) {
+            alive++;
+            trailGrid[y][x] = 1.0;
+          }
+        }
+      }
+      generation = 0;
+      aliveCount = alive;
+      updateStatsUI();
+      renderView();
+    }
+
+    function changeGridSize() {
+      pauseSimulation();
+      const val = document.getElementById('grid-size-select').value;
+      const [newCols, newRows] = val.split('x').map(Number);
+      initGrids(newCols, newRows);
+      generation = 0;
+      aliveCount = 0;
+      resizeCanvas();
+      updateStatsUI();
+      renderView();
+    }
+
+    function updateSpeed(val) {
+      targetFps = parseInt(val, 10);
+      document.getElementById('speed-label').textContent = `${targetFps} gen/s`;
+    }
+
+    function recountAlive() {
+      let count = 0;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          count += grid[y][x];
+        }
+      }
+      aliveCount = count;
+    }
+
+    function updateStatsUI() {
+      document.getElementById('stat-gen').textContent = generation;
+      document.getElementById('stat-alive').textContent = aliveCount;
+    }
+
+    function updateRunStatusUI() {
+      const btn = document.getElementById('btn-toggle-run');
+      const label = document.getElementById('status-label');
+      const led = document.getElementById('status-led');
+
+      if (isRunning) {
+        btn.textContent = 'PAUSA';
+        label.textContent = 'IN ESECUZIONE';
+        label.className = 'text-[#a3e09b] font-bold tracking-wider uppercase';
+        led.className = 'inline-block w-2.5 h-2.5 rounded-full bg-[#4ec944] border border-[#b6f7b0] shadow-[0_0_8px_#4ec944]';
+      } else {
+        btn.textContent = 'AVVIA';
+        label.textContent = 'FERMA';
+        label.className = 'text-[#e8b85c] font-bold tracking-wider uppercase';
+        led.className = 'inline-block w-2.5 h-2.5 rounded-full bg-[#8a6d3b] border border-[#e8b85c]';
+      }
+    }
+
+    // =========================================================================
+    // TRASFORMAZIONI E POSIZIONAMENTO PATTERN
+    // =========================================================================
+    function getPatternById(id) {
+      return PATTERNS.find(p => p.id === id) || PATTERNS[0];
+    }
+
+    function parsePatternRows(rowsArr) {
+      return rowsArr.map(r => r.split('').map(ch => (ch === 'O' ? 1 : 0)));
+    }
+
+    function rotateMatrix90(mat) {
+      const h = mat.length;
+      const w = mat[0].length;
+      const out = Array.from({ length: w }, () => new Array(h).fill(0));
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          out[x][h - 1 - y] = mat[y][x];
+        }
+      }
+      return out;
+    }
+
+    function flipMatrixHorizontal(mat) {
+      return mat.map(row => [...row].reverse());
+    }
+
+    function getTransformedSelectedMatrix() {
+      const pat = getPatternById(selectedPatternId);
+      let mat = parsePatternRows(pat.rows);
+      if (patternFlipped) {
+        mat = flipMatrixHorizontal(mat);
+      }
+      const turns = (patternRotation / 90) % 4;
+      for (let i = 0; i < turns; i++) {
+        mat = rotateMatrix90(mat);
+      }
+      return mat;
+    }
+
+    function rotateSelectedPattern() {
+      patternRotation = (patternRotation + 90) % 360;
+      updatePatternPlaqueUI();
+      renderView();
+    }
+
+    function flipSelectedPattern() {
+      patternFlipped = !patternFlipped;
+      updatePatternPlaqueUI();
+      renderView();
+    }
+
+    function placePattern(matrix, startX, startY, clearFirst = false) {
+      if (clearFirst) {
+        for (let y = 0; y < rows; y++) {
+          grid[y].fill(0);
+          trailGrid[y].fill(0);
+        }
+        generation = 0;
+      }
+
+      const h = matrix.length;
+      const w = matrix[0].length;
+
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          if (matrix[dy][dx] === 1) {
+            const tx = ((startX + dx) % cols + cols) % cols;
+            const ty = ((startY + dy) % rows + rows) % rows;
+            grid[ty][tx] = 1;
+            trailGrid[ty][tx] = 1.0;
+          }
+        }
+      }
+
+      recountAlive();
+      updateStatsUI();
+      renderView();
+    }
+
+    function loadPatternAtCenter() {
+      pauseSimulation();
+      const mat = getTransformedSelectedMatrix();
+      const startX = Math.floor((cols - mat[0].length) / 2);
+      const startY = Math.floor((rows - mat.length) / 2);
+      placePattern(mat, startX, startY, true);
+    }
+
+    function insertPatternAtCenterAdditive() {
+      const mat = getTransformedSelectedMatrix();
+      const startX = Math.floor((cols - mat[0].length) / 2);
+      const startY = Math.floor((rows - mat.length) / 2);
+      placePattern(mat, startX, startY, false);
+    }
+
+    function activateStampForSelected() {
+      setInteractionMode('stamp');
+    }
+
+    // =========================================================================
+    // INTERFACCIA ARCHIVIO PATTERN
+    // =========================================================================
+    function renderCategoryTabs() {
+      const container = document.getElementById('category-tabs');
+      container.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = `btn-brass px-2 py-1 text-[11px] ${currentCategory === cat.id ? 'btn-brass-active' : ''}`;
+        btn.textContent = cat.label;
+        btn.onclick = () => {
+          currentCategory = cat.id;
+          renderCategoryTabs();
+          renderPatternList();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderPatternList() {
+      const list = document.getElementById('pattern-list');
+      list.innerHTML = '';
+
+      const filtered = currentCategory === 'all'
+        ? PATTERNS
+        : PATTERNS.filter(p => p.category === currentCategory);
+
+      filtered.forEach(pat => {
+        const isSel = pat.id === selectedPatternId;
+        const item = document.createElement('div');
+        item.className = `pattern-item p-2.5 rounded flex items-center justify-between gap-2 ${isSel ? 'pattern-item-selected' : ''}`;
+        item.onclick = () => selectPattern(pat.id, true);
+
+        const h = pat.rows.length;
+        const w = pat.rows[0].length;
+
+        item.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-medium text-xs sm:text-sm text-[#e8b85c] truncate">${pat.name}</div>
+            <div class="font-mono-tech text-[11px] text-[#998c75]">${pat.badge} &bull; ${w}&times;${h}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              onclick="event.stopPropagation(); selectPattern('${pat.id}', false); loadPatternAtCenter();"
+              class="btn-brass px-2 py-1 text-[11px]"
+              title="Carica subito al centro"
+            >
+              Carica
+            </button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function selectPattern(id, switchToStamp = false) {
+      selectedPatternId = id;
+      patternRotation = 0;
+      patternFlipped = false;
+
+      const pat = getPatternById(id);
+      const h = pat.rows.length;
+      const w = pat.rows[0].length;
+
+      document.getElementById('detail-name').textContent = pat.name;
+      document.getElementById('detail-badge').textContent = pat.badge;
+      document.getElementById('detail-desc').textContent = pat.description;
+      document.getElementById('detail-size').textContent = `Dimensione: ${w}x${h}`;
+
+      updatePatternPlaqueUI();
+      renderPatternList();
+
+      if (switchToStamp) {
+        setInteractionMode('stamp');
+      } else {
+        renderView();
+      }
+    }
+
+    function updatePatternPlaqueUI() {
+      const pat = getPatternById(selectedPatternId);
+      document.getElementById('active-pattern-meta').textContent = pat.name;
+      document.getElementById('active-pattern-rot').textContent = `${patternRotation}°${patternFlipped ? ' R' : ''}`;
+    }
+
+    function setInteractionMode(mode) {
+      interactionMode = mode;
+      const btnDraw = document.getElementById('mode-draw');
+      const btnStamp = document.getElementById('mode-stamp');
+
+      if (mode === 'draw') {
+        btnDraw.classList.add('btn-brass-active');
+        btnStamp.classList.remove('btn-brass-active');
+        canvas.style.cursor = topologyView === '3d' ? 'grab' : 'crosshair';
+      } else {
+        btnStamp.classList.add('btn-brass-active');
+        btnDraw.classList.remove('btn-brass-active');
+        canvas.style.cursor = topologyView === '3d' ? 'grab' : 'cell';
+      }
+      updateInteractionHint();
+      renderView();
+    }
+
+    // =========================================================================
+    // EVENTI MOUSE / TOUCH SUL CANVAS TOROIDALE (2D E 3D)
+    // =========================================================================
+    function getLogicalPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const logicalW = canvas.width / dpr;
+      const logicalH = canvas.height / dpr;
+      return {
+        lx: ((clientX - rect.left) / rect.width) * logicalW,
+        ly: ((clientY - rect.top) / rect.height) * logicalH,
+        cx: clientX,
+        cy: clientY
+      };
+    }
+
+    function pointInQuad(px, py, q) {
+      // Test di appartenenza a quadrilatero convesso/proiettato tramite prodotti vettoriali 2D
+      let pos = 0;
+      let neg = 0;
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        const cross = (q[j].x - q[i].x) * (py - q[i].y) - (q[j].y - q[i].y) * (px - q[i].x);
+        if (cross > 0) pos++;
+        else if (cross < 0) neg++;
+      }
+      return pos === 0 || neg === 0;
+    }
+
+    function pickCell3D(lx, ly) {
+      // Cerca dal tassello più vicino alla camera (fine array ordinato back-to-front)
+      for (let i = projectedFrontQuads.length - 1; i >= 0; i--) {
+        const item = projectedFrontQuads[i];
+        if (pointInQuad(lx, ly, item.pts)) {
+          return { x: item.x, y: item.y };
+        }
+      }
+      return null;
+    }
+
+    function getCellFromPointerEvent(e) {
+      const pos = getLogicalPointerPos(e);
+      if (topologyView === '3d') {
+        return pickCell3D(pos.lx, pos.ly);
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      const relX = pos.cx - rect.left;
+      const relY = pos.cy - rect.top;
+
+      const x = Math.floor((relX / rect.width) * cols);
+      const y = Math.floor((relY / rect.height) * rows);
+
+      if (x < 0 || x >= cols || y < 0 || y >= rows) return null;
+      return { x, y };
+    }
+
+    function bindCanvasEvents() {
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const pos = getLogicalPointerPos(e);
+        isPointerDown = true;
+        pointerDownPos = { x: pos.cx, y: pos.cy };
+        lastPointerPos = { x: pos.cx, y: pos.cy };
+        didDrag3D = false;
+
+        if (topologyView === '3d') {
+          canvas.style.cursor = 'grabbing';
+          velYaw = 0;
+          velPitch = 0;
+          return;
+        }
+
+        const cell = getCellFromPointerEvent(e);
+        if (!cell) return;
+        hoverCell = cell;
+
+        if (interactionMode === 'draw') {
+          drawPaintValue = grid[cell.y][cell.x] === 1 ? 0 : 1;
+          applyDrawAt(cell.x, cell.y, drawPaintValue);
+        } else if (interactionMode === 'stamp') {
+          const mat = getTransformedSelectedMatrix();
+          const offsetX = Math.floor(mat[0].length / 2);
+          const offsetY = Math.floor(mat.length / 2);
+          placePattern(mat, cell.x - offsetX, cell.y - offsetY, false);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pos = getLogicalPointerPos(e);
+
+        if (topologyView === '3d') {
+          if (isPointerDown && lastPointerPos) {
+            const dx = pos.cx - lastPointerPos.x;
+            const dy = pos.cy - lastPointerPos.y;
+            const totalDist = Math.hypot(pos.cx - pointerDownPos.x, pos.cy - pointerDownPos.y);
+            if (totalDist > 4) {
+              didDrag3D = true;
+            }
+            velYaw = -dx * 0.0075;
+            velPitch = -dy * 0.0075;
+            camYaw += velYaw;
+            camPitch = Math.max(-1.45, Math.min(1.45, camPitch + velPitch));
+            lastPointerPos = { x: pos.cx, y: pos.cy };
+            renderView();
+            return;
+          }
+
+          const cell = pickCell3D(pos.lx, pos.ly);
+          hoverCell = cell;
+          if (cell) {
+            document.getElementById('cursor-coords').textContent = `X: ${cell.x}, Y: ${cell.y}`;
+          } else {
+            document.getElementById('cursor-coords').textContent = 'X: --, Y: --';
+          }
+          if (!isRunning) renderView();
+          return;
+        }
+
+        const cell = getCellFromPointerEvent(e);
+        hoverCell = cell;
+
+        if (cell) {
+          document.getElementById('cursor-coords').textContent = `X: ${cell.x}, Y: ${cell.y}`;
+        } else {
+          document.getElementById('cursor-coords').textContent = 'X: --, Y: --';
+        }
+
+        if (isPointerDown && cell && interactionMode === 'draw') {
+          applyDrawAt(cell.x, cell.y, drawPaintValue);
+        } else {
+          renderView();
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (isPointerDown && topologyView === '3d') {
+          canvas.style.cursor = 'grab';
+        }
+        isPointerDown = false;
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        hoverCell = null;
+        document.getElementById('cursor-coords').textContent = 'X: --, Y: --';
+        if (!isRunning) renderView();
+      });
+
+      // Zoom con rotella del mouse in vista TORO 3D
+      canvas.addEventListener('wheel', (e) => {
+        if (topologyView !== '3d') return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.09 : 0.92;
+        camZoom = Math.max(0.55, Math.min(2.35, camZoom * factor));
+        if (!isRunning) renderView();
+      }, { passive: false });
+    }
+
+    function applyDrawAt(x, y, val) {
+      if (grid[y][x] !== val) {
+        grid[y][x] = val;
+        trailGrid[y][x] = val === 1 ? 1.0 : 0;
+        aliveCount += val === 1 ? 1 : -1;
+        updateStatsUI();
+        renderView();
+      }
+    }
+
+    // =========================================================================
+    // RENDERING AD ALTA NITIDEZZA (TORO 2D PLANARE E TORO 3D PROSPETTICO)
+    // =========================================================================
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      const availWidth = wrapper.clientWidth || 800;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      cellSize = Math.max(6, Math.floor(availWidth / cols));
+      const logicalW = cols * cellSize;
+      const logicalH = rows * cellSize;
+
+      canvas.width = logicalW * dpr;
+      canvas.height = logicalH * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function renderView() {
+      if (topologyView === '3d') {
+        renderTorus3D();
+      } else {
+        renderGrid();
+      }
+    }
+
+    function renderTorus3D() {
+      if (!ctx) return;
+      const w = cols * cellSize;
+      const h = rows * cellSize;
+      const useTrails = document.getElementById('chk-trails').checked;
+
+      // Sfondo radiale carbone scuro stile camera ottica/meccanica
+      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.06, w * 0.5, h * 0.5, w * 0.65);
+      bgGrad.addColorStop(0, '#1c1812');
+      bgGrad.addColorStop(0.55, '#110f0c');
+      bgGrad.addColorStop(1, '#090806');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Parametri geometrici del Toro 3D
+      const R = 2.35; // Raggio maggiore dell'anello
+      const r = 0.98; // Raggio minore del tubo
+      const fov = Math.min(w, h) * 0.62 * camZoom;
+      const camDist = 6.3;
+
+      const cosY = Math.cos(camYaw);
+      const sinY = Math.sin(camYaw);
+      const cosP = Math.cos(camPitch);
+      const sinP = Math.sin(camPitch);
+
+      // Direzione luce principale (alto-sinistra-fronte) normalizzata
+      const lx = -0.45, ly = -0.68, lz = 0.58;
+      const lLen = Math.hypot(lx, ly, lz);
+      const lightDir = { x: lx / lLen, y: ly / lLen, z: lz / lLen };
+
+      // Costruisci maschera anteprima cursore/timbro 3D (disabilitata in modalità 3D di sola esplorazione)
+      const previewSet = new Set();
+      if (hoverCell && topologyView === '2d') {
+        if (interactionMode === 'draw') {
+          previewSet.add(`${hoverCell.x},${hoverCell.y}`);
+        } else if (interactionMode === 'stamp') {
+          const mat = getTransformedSelectedMatrix();
+          const mh = mat.length;
+          const mw = mat[0].length;
+          const offX = Math.floor(mw / 2);
+          const offY = Math.floor(mh / 2);
+          for (let dy = 0; dy < mh; dy++) {
+            for (let dx = 0; dx < mw; dx++) {
+              if (mat[dy][dx] === 1) {
+                const tx = ((hoverCell.x - offX + dx) % cols + cols) % cols;
+                const ty = ((hoverCell.y - offY + dy) % rows + rows) % rows;
+                previewSet.add(`${tx},${ty}`);
+              }
+            }
+          }
+        }
+      }
+
+      // Funzione di trasformazione 3D -> spazio camera -> proiezione 2D
+      function projectPoint(px, py, pz) {
+        // Rotazione attorno all'asse Y (yaw)
+        const x1 = px * cosY - pz * sinY;
+        const z1 = px * sinY + pz * cosY;
+        // Rotazione attorno all'asse X (pitch)
+        const y2 = py * cosP - z1 * sinP;
+        const z2 = py * sinP + z1 * cosP;
+
+        const depth = camDist - z2;
+        const scale = fov / Math.max(0.5, depth);
+        return {
+          x: w * 0.5 + x1 * scale,
+          y: h * 0.5 + y2 * scale,
+          z: z2
+        };
+      }
+
+      function rotateNormal(nx, ny, nz) {
+        const x1 = nx * cosY - nz * sinY;
+        const z1 = nx * sinY + nz * cosY;
+        const y2 = ny * cosP - z1 * sinP;
+        const z2 = ny * sinP + z1 * cosP;
+        return { x: x1, y: y2, z: z2 };
+      }
+
+      // Precalcolo griglia vertici base della superficie toroidale (cols+1 x rows+1)
+      const basePts = Array.from({ length: rows + 1 }, () => new Array(cols + 1));
+      const raisedPts = Array.from({ length: rows + 1 }, () => new Array(cols + 1));
+      const dr = 0.055; // Rilievo radiale delle celle vive
+
+      for (let j = 0; j <= rows; j++) {
+        const v = (j / rows) * Math.PI * 2;
+        const cosV = Math.cos(v);
+        const sinV = Math.sin(v);
+        const ringR = R + r * cosV;
+        const ringRHigh = R + (r + dr) * cosV;
+        const yBase = r * sinV;
+        const yHigh = (r + dr) * sinV;
+
+        for (let i = 0; i <= cols; i++) {
+          const u = (i / cols) * Math.PI * 2;
+          const cosU = Math.cos(u);
+          const sinU = Math.sin(u);
+
+          basePts[j][i] = projectPoint(ringR * cosU, yBase, ringR * sinU);
+          raisedPts[j][i] = projectPoint(ringRHigh * cosU, yHigh, ringRHigh * sinU);
+        }
+      }
+
+      const drawList = [];
+      projectedFrontQuads = [];
+
+      for (let y = 0; y < rows; y++) {
+        const vMid = ((y + 0.5) / rows) * Math.PI * 2;
+        const cosVMid = Math.cos(vMid);
+        const sinVMid = Math.sin(vMid);
+        const rowGrid = grid[y];
+        const rowTrail = trailGrid[y];
+
+        for (let x = 0; x < cols; x++) {
+          const uMid = ((x + 0.5) / cols) * Math.PI * 2;
+          const cosUMid = Math.cos(uMid);
+          const sinUMid = Math.sin(uMid);
+
+          // Normale esterna del tassello sul toro
+          const nWorld = {
+            x: cosVMid * cosUMid,
+            y: sinVMid,
+            z: cosVMid * sinUMid
+          };
+          const nCam = rotateNormal(nWorld.x, nWorld.y, nWorld.z);
+
+          // Vettore dal punto sulla superficie verso la camera (0, 0, camDist)
+          const pSurf = {
+            x: (R + r * cosVMid) * cosUMid,
+            y: r * sinVMid,
+            z: (R + r * cosVMid) * sinUMid
+          };
+          const x1 = pSurf.x * cosY - pSurf.z * sinY;
+          const z1 = pSurf.x * sinY + pSurf.z * cosY;
+          const y2 = pSurf.y * cosP - z1 * sinP;
+          const z2 = pSurf.y * sinP + z1 * cosP;
+
+          const toCamX = -x1;
+          const toCamY = -y2;
+          const toCamZ = camDist - z2;
+          const facing = nCam.x * toCamX + nCam.y * toCamY + nCam.z * toCamZ;
+
+          const isFront = facing > 0;
+          const alive = rowGrid[x] === 1;
+          const trail = useTrails ? rowTrail[x] : 0;
+          const isPreview = isFront && previewSet.has(`${x},${y}`);
+
+          // Culling dei tasselli posteriori spenti per massima pulizia e velocità
+          if (!isFront && !alive && trail <= 0.05) continue;
+
+          const src = alive ? raisedPts : basePts;
+          const p0 = src[y][x];
+          const p1 = src[y][x + 1];
+          const p2 = src[y + 1][x + 1];
+          const p3 = src[y + 1][x];
+          const zAvg = (p0.z + p1.z + p2.z + p3.z) * 0.25;
+
+          const diff = Math.max(0, nCam.x * lightDir.x + nCam.y * lightDir.y + nCam.z * lightDir.z);
+
+          drawList.push({
+            x,
+            y,
+            pts: [p0, p1, p2, p3],
+            zAvg,
+            isFront,
+            alive,
+            trail,
+            isPreview,
+            diff
+          });
+        }
+      }
+
+      // Painter's algorithm: ordina dal più lontano (z minore) al più vicino (z maggiore)
+      drawList.sort((a, b) => a.zAvg - b.zAvg);
+
+      for (let k = 0; k < drawList.length; k++) {
+        const q = drawList[k];
+        const [p0, p1, p2, p3] = q.pts;
+
+        if (q.isFront) {
+          projectedFrontQuads.push(q);
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y);
+        ctx.closePath();
+
+        if (!q.isFront) {
+          // Lato posteriore visibile attraverso l'anello centrale (solo celle vive/scia attenuate)
+          if (q.alive) {
+            ctx.fillStyle = 'rgba(155, 115, 45, 0.32)';
+            ctx.fill();
+          } else if (q.trail > 0.05) {
+            ctx.fillStyle = `rgba(110, 82, 34, ${(q.trail * 0.14).toFixed(3)})`;
+            ctx.fill();
+          }
+          continue;
+        }
+
+        if (q.alive) {
+          // Cella viva: oro incandescente con illuminazione direzionale + speculare
+          const lum = 0.72 + q.diff * 0.35;
+          const rCol = Math.min(255, Math.round(245 * lum));
+          const gCol = Math.min(240, Math.round(196 * lum));
+          const bCol = Math.min(180, Math.round(92 * lum));
+          ctx.fillStyle = `rgb(${rCol}, ${gCol}, ${bCol})`;
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255, 244, 208, 0.65)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        } else if (q.trail > 0.04) {
+          // Scia termica ambrata sulla superficie in bronzo
+          const baseShade = 22 + Math.round(q.diff * 26);
+          const boost = q.trail * 95;
+          ctx.fillStyle = `rgb(${Math.round(baseShade + boost)}, ${Math.round(baseShade * 0.85 + boost * 0.68)}, ${Math.round(baseShade * 0.6 + boost * 0.25)})`;
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(92, 73, 40, 0.42)';
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        } else {
+          // Tassello spento in bronzo brunito con riflesso metallico
+          const spec = Math.pow(q.diff, 4) * 26;
+          const rCol = Math.round(20 + q.diff * 28 + spec);
+          const gCol = Math.round(17 + q.diff * 22 + spec * 0.8);
+          const bCol = Math.round(13 + q.diff * 14 + spec * 0.45);
+          ctx.fillStyle = `rgb(${rCol}, ${gCol}, ${bCol})`;
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(92, 73, 40, 0.35)';
+          ctx.lineWidth = 0.55;
+          ctx.stroke();
+        }
+
+        if (q.isPreview) {
+          ctx.fillStyle = 'rgba(232, 184, 92, 0.48)';
+          ctx.fill();
+          ctx.strokeStyle = '#ffdf85';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      }
+
+      // Etichetta discreta di orientamento in basso a sinistra nel canvas 3D
+      ctx.fillStyle = 'rgba(153, 140, 117, 0.75)';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillText(`YAW ${Math.round(((camYaw * 180 / Math.PI) % 360 + 360) % 360)}°  PITCH ${Math.round(camPitch * 180 / Math.PI)}°  ZOOM ${camZoom.toFixed(2)}x`, 12, h - 12);
+    }
+
+    function renderGrid() {
+      if (!ctx) return;
+      const w = cols * cellSize;
+      const h = rows * cellSize;
+      const useTrails = document.getElementById('chk-trails').checked;
+
+      // Sfondo carbone profondo
+      ctx.fillStyle = '#0b0a08';
+      ctx.fillRect(0, 0, w, h);
+
+      // Scia termica e celle vive
+      for (let y = 0; y < rows; y++) {
+        const row = grid[y];
+        const tRow = trailGrid[y];
+        const py = y * cellSize;
+
+        for (let x = 0; x < cols; x++) {
+          const px = x * cellSize;
+          const alive = row[x] === 1;
+
+          if (alive) {
+            // Tassello in ottone/ambra luminoso
+            const pad = cellSize >= 10 ? 1 : 0.5;
+            const innerSize = cellSize - pad * 2;
+
+            ctx.fillStyle = '#e8b85c';
+            ctx.fillRect(px + pad, py + pad, innerSize, innerSize);
+
+            if (cellSize >= 9) {
+              // Riflesso superiore dorato stile plancia meccanica
+              ctx.fillStyle = 'rgba(255, 244, 214, 0.35)';
+              ctx.fillRect(px + pad, py + pad, innerSize, Math.max(1.5, innerSize * 0.25));
+            }
+          } else if (useTrails && tRow[x] > 0.04) {
+            const alpha = tRow[x] * 0.26;
+            ctx.fillStyle = `rgba(180, 134, 62, ${alpha.toFixed(3)})`;
+            ctx.fillRect(px + 1, py + 1, cellSize - 2, cellSize - 2);
+          }
+        }
+      }
+
+      // Reticolo sottile in bronzo scuro
+      ctx.strokeStyle = 'rgba(92, 73, 40, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= cols; x++) {
+        const px = x * cellSize + 0.5;
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, h);
+      }
+      for (let y = 0; y <= rows; y++) {
+        const py = y * cellSize + 0.5;
+        ctx.moveTo(0, py);
+        ctx.lineTo(w, py);
+      }
+      ctx.stroke();
+
+      // Linee di riferimento principali ogni 8 celle (tacche di calibrazione meccanica)
+      ctx.strokeStyle = 'rgba(138, 109, 59, 0.24)';
+      ctx.beginPath();
+      for (let x = 8; x < cols; x += 8) {
+        const px = x * cellSize + 0.5;
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, h);
+      }
+      for (let y = 8; y < rows; y += 8) {
+        const py = y * cellSize + 0.5;
+        ctx.moveTo(0, py);
+        ctx.lineTo(w, py);
+      }
+      ctx.stroke();
+
+      // Anteprima cursore (Modalità Disegno o Timbro Pattern)
+      if (hoverCell) {
+        if (interactionMode === 'draw') {
+          const px = hoverCell.x * cellSize;
+          const py = hoverCell.y * cellSize;
+          ctx.strokeStyle = '#e8b85c';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(px + 0.75, py + 0.75, cellSize - 1.5, cellSize - 1.5);
+        } else if (interactionMode === 'stamp') {
+          const mat = getTransformedSelectedMatrix();
+          const mh = mat.length;
+          const mw = mat[0].length;
+          const offsetX = Math.floor(mw / 2);
+          const offsetY = Math.floor(mh / 2);
+
+          for (let dy = 0; dy < mh; dy++) {
+            for (let dx = 0; dx < mw; dx++) {
+              if (mat[dy][dx] === 1) {
+                const tx = ((hoverCell.x - offsetX + dx) % cols + cols) % cols;
+                const ty = ((hoverCell.y - offsetY + dy) % rows + rows) % rows;
+                const px = tx * cellSize;
+                const py = ty * cellSize;
+
+                ctx.fillStyle = 'rgba(232, 184, 92, 0.45)';
+                ctx.fillRect(px + 1, py + 1, cellSize - 2, cellSize - 2);
+                ctx.strokeStyle = '#f5d48c';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(px + 0.5, py + 0.5, cellSize - 1, cellSize - 1);
+              }
+            }
+          }
+        }
+      }
+    }
+  </script>
+</body>
+</html>
