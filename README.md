@@ -10,6 +10,8 @@
 
 **LUDUS VITAE** è un simulatore interattivo del **Gioco della Vita di John Horton Conway (B3/S23)** ambientato su una superficie a **topologia toroidale**, con doppia modalità di rappresentazione (**Toro 2D** planare e **Toro 3D** prospettico ruotabile) e un'interfaccia ispirata alle macchine meccaniche di calcolo in carbone, bronzo e ottone.
 
+[Puoi giocarci qui](https://tagtthespellcaster.github.io/Ludus-Vitae/)
+
 ---
 
 ## Caratteristiche principali
